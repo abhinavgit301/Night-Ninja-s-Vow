@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Night Ninja's Vow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-haunted-green: #00ff99;
+            --dark-haunted-bg: #0d0221;
+            --container-haunted-bg: #261447;
+            --border-haunted: #5c2a9d;
+            --danger-red: #e74c3c;
+            --text-light: #f0f0f0;
+            --text-dark: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: var(--dark-haunted-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-light);
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 850px;
+            max-width: 95%;
+            position: relative;
+            border: 6px solid var(--primary-haunted-green);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 255, 153, 0.4);
+            background-color: var(--container-haunted-bg);
+            padding-bottom: 5px; /* Space for the new controls footer */
+        }
+
+        canvas {
+            border: 4px solid var(--border-haunted);
+            background: linear-gradient(to bottom, #0d0221, #261447);
+            display: block;
+            margin: auto;
+            border-radius: 8px;
+        }
+        
+        .ui-overlay {
+            width: 100%;
+            padding: 10px 15px;
+            background-color: rgba(13, 2, 33, 0.7);
+            border-bottom: 4px solid var(--primary-haunted-green);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-shadow: 2px 2px 4px #000;
+        }
+        
+        .ui-section { display: flex; align-items: center; gap: 8px;}
+        .ui-icon { font-size: 20px; }
+
+        #health-display {
+            display: flex;
+            gap: 5px;
+        }
+        .heart {
+            font-size: 20px;
+            text-shadow: 0 0 5px var(--danger-red);
+        }
+        .heart.empty {
+            color: #333;
+            text-shadow: none;
+        }
+         .heart.sacrificed {
+            color: #111;
+            text-shadow: none;
+        }
+
+        .scroll-display { font-size: 16px; font-weight: bold; }
+        
+        #villageKnowledgeBarContainer {
+            width: 150px;
+            height: 18px;
+            background-color: #0d0221;
+            border: 2px solid var(--primary-haunted-green);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.8);
+        }
+        #villageKnowledgeBarFill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, var(--primary-haunted-green), #00e68a);
+            transition: width 0.5s ease-in-out;
+            border-radius: 8px;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(13, 2, 33, 0.95);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            text-align: center; z-index: 10; padding: 20px;
+        }
+        
+        .hidden { display: none !important; }
+
+        .title {
+            font-size: 48px; color: var(--primary-haunted-green);
+            text-shadow: 3px 3px 0 #000; margin-bottom: 20px;
+        }
+        
+        .subtitle {
+            font-size: 20px; margin-bottom: 30px;
+            max-width: 80%; line-height: 1.5;
+        }
+        
+        .story-text {
+            font-size: 14px;
+            flex: 2; /* Story text takes up more space */
+            line-height: 1.8;
+            text-align: left;
+            border-left: 3px solid var(--primary-haunted-green);
+            padding-left: 20px;
+        }
+
+        .story-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px; /* Space between story and controls */
+            margin-bottom: 20px;
+            width: 90%;
+        }
+
+        .controls-display {
+            flex: 1; /* Controls take less space */
+            font-size: 12px;
+            line-height: 2;
+            padding: 10px;
+            border-left: 2px solid var(--border-haunted);
+        }
+
+        .key {
+            background: rgba(0, 255, 153, 0.2);
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--primary-haunted-green);
+            margin: 0 4px;
+            display: inline-block;
+        }
+
+
+        .btn {
+            background: linear-gradient(to bottom, var(--primary-haunted-green), #00e68a);
+            color: var(--text-dark); border: none;
+            padding: 12px 30px; font-size: 18px;
+            border-radius: 50px; cursor: pointer;
+            margin: 10px; transition: all 0.3s;
+            font-weight: bold; box-shadow: 0 4px 0 #00b36b;
+            font-family: 'Press Start 2P', cursive;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 255, 153, 0.5);
+        }
+        .btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 0 #00b36b;
+        }
+        
+        .final-stats {
+             margin: 20px 0; padding: 20px;
+             background: rgba(255, 255, 255, 0.1);
+             border-radius: 10px; width: 80%;
+             max-width: 400px;
+        }
+        .final-stats p { font-size: 18px; margin: 8px 0; }
+        
+        .controls-footer {
+            font-size: 12px;
+            text-align: center;
+            padding: 8px 0;
+            color: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        
+        <div class="ui-overlay hidden" id="gameUI">
+            <div class="ui-section">
+                <div id="health-display"></div>
+            </div>
+            <div class="ui-section">
+                <span class="ui-icon">📜</span>
+                <div class="scroll-display" id="levelScrolls">0 / 0</div>
+            </div>
+            <div class="ui-section">
+                 <span class="ui-icon">⛩️</span>
+                 <div id="villageKnowledgeBarContainer"><div id="villageKnowledgeBarFill"></div></div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+        <p class="controls-footer hidden" id="controlsFooter">
+            Use <span class="key">E</span> to Throw Shuriken & Interact
+        </p>
+
+        <!-- Start Screen -->
+        <div class="screen" id="startScreen">
+            <h1 class="title">Night Ninja's Vow</h1>
+            <p class="subtitle">A shadow falls. A choice must be made.</p>
+            <button class="btn" id="startBtn">Take the Vow</button>
+        </div>
+
+        <!-- Story Screen -->
+        <div class="screen hidden" id="storyScreen">
+            <h1 class="title">The Sacrifice</h1>
+            <div class="story-container">
+                <p class="story-text">The Shadow Empire has arrived. Our walls will fall by dawn. I must make a choice... abandon my home, my past, everything I love, to seek the ancient Scrolls of Wisdom. Only their knowledge can grant our people the strength to fight back. This path may demand my final breath, but it is a sacrifice I will make. For the village, I run into the haunted night.</p>
+                <div class="controls-display">
+                    <p>Move: <span class="key">A</span> / <span class="key">D</span></p>
+                    <p>Jump: <span class="key">W</span> / <span class="key">SPACE</span></p>
+                    <p>Throw: <span class="key">E</span></p>
+                </div>
+            </div>
+            <button class="btn" id="continueBtn">Begin</button>
+        </div>
+
+        <!-- Level Complete Screen -->
+        <div class="screen hidden" id="levelCompleteScreen">
+            <h1 class="title">Scrolls Secured!</h1>
+            <p class="subtitle" id="levelCompleteMessage"></p>
+            <button class="btn" id="nextLevelBtn">Continue</button>
+        </div>
+        
+        <!-- Game Over Screen -->
+        <div class="screen hidden" id="gameOverScreen">
+            <h1 class="title">A Shadow Falls...</h1>
+            <p class="subtitle" id="gameOverMessage">You have fallen, but the vow is not broken. Rise again.</p>
+            <button class="btn" id="restartBtn">Continue Mission</button>
+        </div>
+        
+        <!-- Final Victory Screen -->
+        <div class="screen hidden" id="finalVictoryScreen">
+            <h1 class="title">Victory at Dawn!</h1>
+            <p class="subtitle">Your sacrifice was not in vain. The scrolls are recovered, and the village is safe. Your name will be whispered in legend.</p>
+             <div class="final-stats">
+                 <p>Total Scrolls Found: <strong id="finalScrolls"></strong></p>
+                 <p>Times Fallen: <strong id="finalDeaths"></strong></p>
+             </div>
+            <button class="btn" id="restartGameBtn">A New Vow</button>
+        </div>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // JAVASCRIPT: COMBINED & REFINED GAME LOGIC
+        // =========================================================================
+        
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+        const gameUI = document.getElementById('gameUI');
+        const controlsFooter = document.getElementById('controlsFooter');
+        const startScreen = document.getElementById('startScreen'), storyScreen = document.getElementById('storyScreen');
+        const levelCompleteScreen = document.getElementById('levelCompleteScreen'), gameOverScreen = document.getElementById('gameOverScreen');
+        const finalVictoryScreen = document.getElementById('finalVictoryScreen');
+        const startBtn = document.getElementById('startBtn'), continueBtn = document.getElementById('continueBtn');
+        const nextLevelBtn = document.getElementById('nextLevelBtn'), restartBtn = document.getElementById('restartBtn');
+        const restartGameBtn = document.getElementById('restartGameBtn');
+        const healthDisplay = document.getElementById('health-display');
+        const levelScrolls = document.getElementById('levelScrolls');
+        const villageKnowledgeBarFill = document.getElementById('villageKnowledgeBarFill');
+        const finalDeaths = document.getElementById('finalDeaths'), finalScrolls = document.getElementById('finalScrolls');
+        const levelCompleteMessage = document.getElementById('levelCompleteMessage');
+        
+        // --- CONSTANTS ---
+        const CANVAS_WIDTH = 800, CANVAS_HEIGHT = 450, TILE_SIZE = 32; 
+        const PLAYER_SPEED = 3.5, JUMP_FORCE = -8.5, GRAVITY = 0.35;
+        const INVINCIBILITY_DURATION = 90; 
+
+        // --- Theme Colors ---
+        const COLOR_PLAYER_BODY = '#2c3e50', COLOR_PLAYER_SASH = '#e74c3c';
+        const COLOR_PLATFORM = '#4a4e69', COLOR_PLATFORM_FALL = '#9a8c98';
+        const COLOR_HAZARD = '#c0392b', COLOR_EXIT = '#00ff99', COLOR_SHURIKEN = '#bdc3c7';
+        const COLOR_SCROLL = '#f1e4d3', COLOR_SCROLL_TIE = '#c0392b';
+        const COLOR_ALTAR = '#5c2a9d', COLOR_ALTAR_GLOW = '#00ff99';
+        const COLOR_ACID = '#8338ec', COLOR_BAT = '#3d3451', COLOR_DART = '#f0f0f0', COLOR_MINE = '#2c3e50';
+
+        // --- Game State ---
+        let player, currentLevelIndex, currentLevel, gameRunning, deathCount = 0, totalScrollsCollected = 0, totalScrollsInGame = 0;
+        let game = { maxHealth: 3 };
+        let enemies = [], shurikens = [], effects = [], scrolls = [], bats = [], darts = [], mines = [];
+        
+        // --- All Classes ---
+        class ParticleEffect {
+            constructor(x, y, color, count = 15, life = 30) { this.particles = []; for (let i = 0; i < count; i++) { this.particles.push({ x, y, dx: (Math.random() - 0.5) * 4, dy: (Math.random() - 0.5) * 4, size: Math.random() * 4 + 2, life: life, maxLife: life, color: color }); } }
+            update() { this.particles.forEach(p => { p.x += p.dx; p.y += p.dy; p.life--; }); this.particles = this.particles.filter(p => p.life > 0); }
+            draw(ctx) { this.particles.forEach(p => { ctx.fillStyle = `rgba(${p.color}, ${p.life / p.maxLife})`; ctx.fillRect(p.x, p.y, p.size, p.size); }); }
+            isDone() { return this.particles.length === 0; }
+        }
+        class Shuriken {
+            constructor(x, y, direction, isPlayer) { this.x = x; this.y = y; this.width = 12; this.height = 12; this.speed = 9; this.dx = this.speed * direction; this.isPlayer = isPlayer; this.rotation = 0; }
+            update() { this.x += this.dx; this.rotation += 0.5; }
+            draw(ctx) { ctx.save(); ctx.translate(this.x + this.width / 2, this.y + this.height / 2); ctx.rotate(this.rotation); ctx.fillStyle = this.isPlayer ? '#ffffff' : COLOR_SHURIKEN; ctx.shadowColor = this.isPlayer ? '#fff' : '#000'; ctx.shadowBlur = 5; ctx.fillRect(-this.width / 2, -1.5, this.width, 3); ctx.fillRect(-1.5, -this.height / 2, 3, this.height); ctx.restore(); }
+        }
+        class Enemy {
+            constructor(x, y) { this.x = x; this.y = y; this.width = TILE_SIZE * 0.8; this.height = TILE_SIZE * 1.5; this.shotTimer = Math.random() * 180; this.shotRate = 180; this.isDead = false; }
+            update(player, shurikens) { if (this.isDead) return; this.shotTimer++; if (this.shotTimer >= this.shotRate) { const direction = player.x > this.x ? 1 : -1; shurikens.push(new Shuriken(this.x + (direction > 0 ? this.width : 0), this.y + this.height * 0.4, direction, false)); this.shotTimer = 0; } }
+            takeDamage() { this.isDead = true; }
+            draw(ctx) { if (this.isDead) return; ctx.fillStyle = COLOR_PLAYER_BODY; ctx.fillRect(this.x, this.y, this.width, this.height); ctx.fillStyle = COLOR_PLAYER_SASH; ctx.fillRect(this.x, this.y, this.width, this.height / 5); }
+        }
+        class Player {
+            constructor(x, y) { this.reset(x, y); }
+            reset(x, y) { this.x = x; this.y = y; this.width = TILE_SIZE * 0.8; this.height = TILE_SIZE * 1.5; this.dx = 0; this.dy = 0; this.onGround = false; this.health = game.maxHealth; this.invincibilityTimer = 0; this.throwCooldown = 0; }
+            moveLeft() { this.dx = -PLAYER_SPEED; }
+            moveRight() { this.dx = PLAYER_SPEED; }
+            stopMoving() { this.dx = 0; }
+            jump() { if (this.onGround) { this.dy = JUMP_FORCE; this.onGround = false; } }
+            throwShuriken(shurikens) { if (this.throwCooldown > 0) return; const direction = (this.dx === 0) ? 1 : Math.sign(this.dx); shurikens.push(new Shuriken(this.x + (direction > 0 ? this.width : 0), this.y + this.height * 0.4, direction, true)); this.throwCooldown = 30; }
+            takeDamage(amount = 1) { if (this.invincibilityTimer > 0) return false; this.health -= amount; this.invincibilityTimer = INVINCIBILITY_DURATION; effects.push(new ParticleEffect(this.x + this.width/2, this.y + this.height/2, '231, 76, 60', 10, 20)); updateGameUI(); return this.health <= 0; }
+            update() { this.dy += GRAVITY; if (this.invincibilityTimer > 0) this.invincibilityTimer--; if (this.throwCooldown > 0) this.throwCooldown--; }
+            draw(ctx) { if (this.invincibilityTimer > 0 && Math.floor(this.invincibilityTimer / 4) % 2 === 0) return; ctx.fillStyle = COLOR_PLAYER_BODY; ctx.fillRect(this.x, this.y, this.width, this.height); ctx.fillStyle = COLOR_PLAYER_SASH; ctx.fillRect(this.x, this.y + this.height * 0.45, this.width, this.height * 0.1); }
+        }
+        class Scroll {
+            constructor(x, y) { this.x = x; this.y = y; this.width = TILE_SIZE * 0.8; this.height = TILE_SIZE * 0.8; this.collected = false; this.bob = Math.random() * Math.PI * 2; }
+            update() { if (!this.collected) this.bob += 0.05; }
+            draw(ctx) { if (this.collected) return; const yOffset = Math.sin(this.bob) * 3; ctx.save(); ctx.shadowBlur = 10; ctx.shadowColor = COLOR_SCROLL; ctx.fillStyle = COLOR_SCROLL; ctx.fillRect(this.x, this.y + yOffset, this.width, this.height); ctx.fillStyle = COLOR_SCROLL_TIE; ctx.fillRect(this.x + this.width/2 - 2, this.y + yOffset, 4, this.height); ctx.restore(); }
+        }
+        class Altar {
+            constructor(x, y, unlocks) { this.x = x; this.y = y; this.width = TILE_SIZE * 2; this.height = TILE_SIZE * 3; this.isUsed = false; this.promptVisible = false; this.glow = 0; this.unlocks = unlocks; }
+            update() { this.glow += 0.03; }
+            draw(ctx) { ctx.fillStyle = COLOR_ALTAR; ctx.fillRect(this.x, this.y, this.width, this.height); const glowSize = Math.sin(this.glow) * 5 + 15; ctx.save(); ctx.shadowColor = COLOR_ALTAR_GLOW; ctx.shadowBlur = glowSize; ctx.strokeStyle = COLOR_ALTAR_GLOW; ctx.lineWidth = 3; ctx.strokeRect(this.x, this.y, this.width, this.height); ctx.restore(); if (this.promptVisible && !this.isUsed) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '12px "Press Start 2P"'; ctx.fillText("Press [E] to Sacrifice", this.x + this.width / 2, this.y - 20); } }
+        }
+        class Bat {
+            constructor() { this.x = CANVAS_WIDTH + 50; this.y = Math.random() * (CANVAS_HEIGHT * 0.6); this.width = 30; this.height = 15; this.speed = Math.random() * 2 + 1; this.amplitude = Math.random() * 20 + 10; this.frequency = Math.random() * 0.05 + 0.05; this.frame = 0; }
+            update() { this.x -= this.speed; this.frame += this.frequency; }
+            draw(ctx) { const yOffset = Math.sin(this.frame) * this.amplitude; this.yPos = this.y + yOffset; ctx.fillStyle = COLOR_BAT; ctx.beginPath(); ctx.arc(this.x, this.yPos, 6, 0, Math.PI * 2); ctx.moveTo(this.x - 20, this.yPos); ctx.quadraticCurveTo(this.x, this.yPos - 20, this.x + 20, this.yPos); ctx.fill(); }
+        }
+        class Dart {
+            constructor(x, y, dx) { this.x = x; this.y = y; this.width = 10; this.height = 2; this.dx = dx; this.speed = 8; }
+            update() { this.x += this.dx * this.speed; }
+            draw(ctx) { ctx.fillStyle = COLOR_DART; ctx.fillRect(this.x, this.y, this.width, this.height); }
+        }
+        class DartTrap {
+            constructor(x, y, direction) { this.x = x; this.y = y; this.width = TILE_SIZE; this.height = TILE_SIZE; this.direction = direction; this.cooldown = 0; this.fireRate = 120; }
+            update(player, darts) { if (this.cooldown > 0) { this.cooldown--; return; } if (player.y + player.height > this.y && player.y < this.y + this.height) { if ((this.direction === 'left' && player.x < this.x) || (this.direction === 'right' && player.x > this.x)) { darts.push(new Dart(this.x, this.y + this.height/2 - 1, this.direction === 'left' ? -1 : 1)); this.cooldown = this.fireRate; } } }
+            draw(ctx) { ctx.fillStyle = '#222'; ctx.fillRect(this.x, this.y + TILE_SIZE/3, this.width, this.height/3); }
+        }
+        class Mine {
+            constructor(x, y) { this.x = x; this.y = y; this.radius = 8; this.state = 'idle'; this.armTimer = 60; this.explosionRadius = TILE_SIZE * 2; this.damageDealt = false; }
+            update(player) { if (this.state === 'exploded') return; const dist = Math.hypot(player.x + player.width/2 - (this.x + this.radius), player.y + player.height/2 - (this.y + this.radius)); if (dist < this.radius * 5 && this.state === 'idle') { this.state = 'armed'; } if (this.state === 'armed') { this.armTimer--; if (this.armTimer <= 0) { this.state = 'exploded'; effects.push(new ParticleEffect(this.x + this.radius, this.y + this.radius, '231, 76, 60', 30, 40)); } } }
+            draw(ctx) { if (this.state === 'exploded') return; ctx.fillStyle = COLOR_MINE; ctx.beginPath(); ctx.arc(this.x + this.radius, this.y + this.radius, this.radius, 0, Math.PI * 2); ctx.fill(); if (this.state === 'armed') { const blink = Math.floor(this.armTimer / 5) % 2 === 0; if (blink) { ctx.fillStyle = COLOR_HAZARD; ctx.beginPath(); ctx.arc(this.x + this.radius, this.y + this.radius, this.radius / 2, 0, Math.PI * 2); ctx.fill(); } } }
+        }
+
+        class Level {
+            constructor(data) {
+                this.platforms = data.platforms.map(p => ({ ...p, originalX: p.x, originalY: p.y, isFalling: false, respawnTimer: 0, fallTimer: 0, active: p.active !== false, originalActive: p.active !== false }));
+                this.hazards = data.hazards || []; this.exits = data.exits || [];
+                this.playerStart = data.playerStart; this.enemySpawns = data.enemySpawns || [];
+                this.scrollSpawns = data.scrollSpawns || [];
+                this.altar = data.altar ? new Altar(data.altar.x, data.altar.y, data.altar.unlocks) : null;
+                this.acidPits = data.acidPits || [];
+                this.dartTraps = (data.dartTraps || []).map(t => new DartTrap(t.x, t.y, t.direction));
+                this.barriers = (data.barriers || []).map(b => ({...b, active: true, originalActive: true}));
+                this.mines = (data.mines || []).map(m => new Mine(m.x, m.y));
+                this.originalMines = (data.mines || []).map(m => ({x: m.x, y: m.y}));
+            }
+            reset() {
+                this.platforms.forEach(p => { 
+                    p.x = p.originalX; p.y = p.originalY; p.isFalling = false; p.respawnTimer = 0; p.fallTimer = 0;
+                    p.active = p.originalActive;
+                });
+                if(this.altar) this.altar.isUsed = false;
+                this.barriers.forEach(b => b.active = b.originalActive);
+                this.mines = this.originalMines.map(m => new Mine(m.x, m.y));
+            }
+            update() {
+                this.platforms.forEach(p => { if (p.type === 'platform_fall' && p.active) { if (p.fallTimer > 0) { p.fallTimer--; if (p.fallTimer === 0) { p.isFalling = true; } } if (p.isFalling) { p.y += 4; if (p.y > CANVAS_HEIGHT) { p.isFalling = false; p.respawnTimer = 180; } } else if (p.respawnTimer > 0) { p.respawnTimer--; if (p.respawnTimer <= 0) { p.y = p.originalY; } } } });
+                if(this.altar) this.altar.update();
+                this.dartTraps.forEach(t => t.update(player, darts));
+                this.mines.forEach(m => m.update(player));
+            }
+            draw(ctx) {
+                this.platforms.forEach(p => { if (!p.active || p.respawnTimer > 0) return; let platformX = p.x, platformY = p.y; if (p.fallTimer > 0) { platformX += (Math.random() - 0.5) * 4; platformY += (Math.random() - 0.5) * 2; } ctx.fillStyle = p.isFalling || p.fallTimer > 0 ? COLOR_PLATFORM_FALL : COLOR_PLATFORM; ctx.fillRect(platformX, platformY, p.width, p.height); ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2; ctx.strokeRect(p.x, p.y, p.width, p.height); });
+                this.barriers.forEach(b => { if(!b.active) return; ctx.fillStyle = COLOR_ALTAR_GLOW; ctx.globalAlpha = 0.5; ctx.fillRect(b.x, b.y, b.width, b.height); ctx.globalAlpha = 1; ctx.strokeStyle = COLOR_ALTAR; ctx.lineWidth = 4; ctx.strokeRect(b.x, b.y, b.width, b.height); });
+                this.acidPits.forEach(p => { ctx.fillStyle = COLOR_ACID; ctx.fillRect(p.x, p.y, p.width, p.height); for(let i = 0; i < p.width / TILE_SIZE * 2; i++) { const bubbleX = p.x + Math.random() * p.width; const bubbleY = p.y + Math.random() * p.height; const bubbleSize = Math.random() * 4 + 1; const bubbleAlpha = Math.sin(Date.now() * 0.005 + i) * 0.5 + 0.5; ctx.fillStyle = `rgba(190, 240, 50, ${bubbleAlpha})`; ctx.beginPath(); ctx.arc(bubbleX, bubbleY, bubbleSize, 0, Math.PI * 2); ctx.fill(); } });
+                this.dartTraps.forEach(t => t.draw(ctx));
+                this.hazards.forEach(h => { if (h.type === 'invisible_spike') return; ctx.fillStyle = COLOR_HAZARD; if (h.type.includes('spike')) { ctx.beginPath(); if (h.type === 'spike-down') { ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + h.width / 2, h.y + h.height); ctx.lineTo(h.x + h.width, h.y); } else { ctx.moveTo(h.x, h.y + h.height); ctx.lineTo(h.x + h.width / 2, h.y); ctx.lineTo(h.x + h.width, h.y + h.height); } ctx.closePath(); ctx.fill(); } });
+                this.exits.forEach(e => { ctx.fillStyle = COLOR_EXIT; ctx.fillRect(e.x, e.y, e.width, e.height); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(e.x, e.y, e.width, e.height); });
+                if(this.altar) this.altar.draw(ctx);
+                this.mines.forEach(m => m.draw(ctx));
+            }
+        }
+        
+        const levelData = [
+            // Level 1
+            { playerStart: { x: TILE_SIZE*2, y: TILE_SIZE*11 }, platforms: [{x:0,y:418,width:800,height:32},{x:160,y:322,width:128,height:32},{x:384,y:258,width:96,height:32},{x:576,y:194,width:160,height:32}], hazards: [{x:256,y:418,width:64,height:32,type:'spike'}], exits: [{x:736,y:162,width:32,height:32}], enemySpawns: [{x:672,y:146}], scrollSpawns: [{x:400, y:220}, {x:680, y:150}] },
+            // Level 2
+            { playerStart: { x: TILE_SIZE, y: TILE_SIZE*11 }, platforms: [{x:0,y:418,width:128,height:32},{x:192,y:322,width:96,height:32,type:'platform_fall'},{x:352,y:258,width:96,height:32,type:'platform_fall'},{x:512,y:322,width:96,height:32,type:'platform_fall'},{x:672,y:418,width:128,height:32}], hazards: [{x:128,y:418,width:544,height:32,type:'spike'}], exits: [{x:720,y:386,width:32,height:32}], enemySpawns: [], scrollSpawns: [{x:240,y:280},{x:400,y:210},{x:560,y:280}]},
+            // Level 3: THE PIT OF DESPAIR
+            { playerStart: { x: TILE_SIZE * 12, y: TILE_SIZE * 2 }, platforms: [ { y: TILE_SIZE * 4, width: TILE_SIZE * 5, height: TILE_SIZE}, { x: 0, y: CANVAS_HEIGHT - TILE_SIZE, width: CANVAS_WIDTH, height: TILE_SIZE }, {x: TILE_SIZE * 15, y: CANVAS_HEIGHT - TILE_SIZE * 4, width: TILE_SIZE * 2, height: TILE_SIZE, active: false, originalActive: false, unlocksId: 'stairway1' }, { x: TILE_SIZE * 11, y: CANVAS_HEIGHT - TILE_SIZE * 7, width: TILE_SIZE * 2, height: TILE_SIZE, active: false, originalActive: false, unlocksId: 'stairway1' }, { x: TILE_SIZE * 16, y: CANVAS_HEIGHT - TILE_SIZE * 10, width: TILE_SIZE * 2, height: TILE_SIZE, active: false, originalActive: false, unlocksId: 'stairway1' }, {x: TILE_SIZE * 19, y: TILE_SIZE * 4, width: TILE_SIZE * 6, height: TILE_SIZE} ], hazards: [{ x: 0, y: CANVAS_HEIGHT - TILE_SIZE, width: TILE_SIZE * 11, height: TILE_SIZE, type: 'spike' }, { x: TILE_SIZE * 14, y: CANVAS_HEIGHT - TILE_SIZE, width: TILE_SIZE * 15, height: TILE_SIZE, type: 'spike' }], exits: [{ x: TILE_SIZE * 23, y: TILE_SIZE * 2, width: TILE_SIZE, height: TILE_SIZE }], enemySpawns: [], scrollSpawns: [{x: 100, y: 350}, {x: 650, y: 350}], altar: { x: TILE_SIZE * 12, y: CANVAS_HEIGHT - TILE_SIZE * 4, unlocks: 'stairway1' } },
+            // Level 4
+            { playerStart: { x: TILE_SIZE, y: TILE_SIZE*11 }, platforms: [{x:0,y:418,width:160,height:32},{x:256,y:322,width:96,height:32},{x:96,y:226,width:96,height:32},{x:288,y:162,width:96,height:32,type:'platform_fall'},{x:480,y:130,width:256,height:32}], hazards: [{x:480,y:162,width:32,height:32,type:'spike-down'},{x:640,y:162,width:32,height:32,type:'spike-down'}], exits: [{x:736,y:98,width:32,height:32}], enemySpawns: [{x:512,y:82}], scrollSpawns: [], acidPits: [{x: 256, y: 418, width: 256, height: 32}], dartTraps: [{x: 480, y: 162, direction: 'left'}]},
+            // Level 5 - MODIFIED TO BE A DEATH PIT
+            { playerStart: { x: TILE_SIZE, y: TILE_SIZE*2 }, platforms: [{x:0,y:130,width:160,height:32},{x:288,y:130,width:96,height:32},{x:512,y:130,width:96,height:32},{x:640,y:130,width:160,height:32}], hazards: [], exits: [{x:736,y:98,width:32,height:32}], enemySpawns: [{x:320,y:82},{x:544,y:82}], scrollSpawns: [{x:100,y:40},{x:320,y:40},{x:600,y:40}], acidPits: [], mines: [{x: 300, y: 114}, {x: 520, y: 114}]},
+            // Level 6
+            { playerStart: { x: TILE_SIZE, y: TILE_SIZE*11 }, platforms: [{x:0,y:418,width:96,height:32},{x:128,y:322,width:64,height:32},{x:224,y:258,width:64,height:32,type:'platform_fall'},{x:320,y:194,width:64,height:32,type:'platform_fall'},{x:416,y:130,width:64,height:32,type:'platform_fall'},{x:512,y:194,width:96,height:32},{x:672,y:258,width:128,height:32}], hazards: [{x:544,y:226,width:32,height:32,type:'spike-down'}], exits: [{x:736,y:226,width:32,height:32}], enemySpawns: [{x:560,y:146},{x:64,y:370}], scrollSpawns: [{x:150,y:280},{x:340,y:150},{x:720,y:210}], dartTraps: [{x: CANVAS_WIDTH - TILE_SIZE, y: 274, direction: 'left'}], mines: [{x: 688, y: 242}] },
+        ];
+        
+        const levels = levelData.map(data => new Level(data));
+        totalScrollsInGame = levelData.reduce((sum, level) => sum + (level.scrollSpawns ? level.scrollSpawns.length : 0), 0);
+        
+        function AABB(rect1, rect2) { return rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x && rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y; }
+        
+        function initLevel(levelIndex) {
+            currentLevelIndex = levelIndex; currentLevel = levels[currentLevelIndex]; currentLevel.reset();
+            if (scrolls && scrolls.length > 0) {
+                 const scrollsFoundThisAttempt = scrolls.filter(s => s.collected).length;
+                 if (scrollsFoundThisAttempt > 0) {
+                      totalScrollsCollected -= scrollsFoundThisAttempt;
+                 }
+            }
+            player = new Player(currentLevel.playerStart.x, currentLevel.playerStart.y);
+            shurikens = []; effects = []; bats = []; darts = [];
+            enemies = currentLevel.enemySpawns.map(e => new Enemy(e.x, e.y));
+            scrolls = currentLevel.scrollSpawns.map(s => new Scroll(s.x, s.y));
+            mines = currentLevel.mines.map(m => new Mine(m.x, m.y));
+            updateGameUI();
+            if (!gameRunning) { gameRunning = true; gameLoop(); }
+        }
+        
+        function updateGameUI() {
+            healthDisplay.innerHTML = '';
+            for(let i = 0; i < 3; i++) {
+                if (i < game.maxHealth) {
+                    healthDisplay.innerHTML += `<span class="heart">${i < player.health ? '❤️' : '♡'}</span>`;
+                } else {
+                    healthDisplay.innerHTML += `<span class="heart sacrificed">X</span>`;
+                }
+            }
+            const foundInLevel = scrolls.filter(s => s.collected).length;
+            levelScrolls.textContent = `${foundInLevel} / ${scrolls.length}`;
+            const villageKnowledgePercentage = totalScrollsInGame > 0 ? (totalScrollsCollected / totalScrollsInGame) * 100 : 0;
+            villageKnowledgeBarFill.style.width = `${villageKnowledgePercentage}%`;
+        }
+
+        function resolveCollision(p, plat) {
+            if (!plat.active || plat.isFalling || plat.respawnTimer > 0) return;
+            const dx = (p.x + p.width / 2) - (plat.x + plat.width / 2);
+            const dy = (p.y + p.height / 2) - (plat.y + plat.height / 2);
+            const combinedHalfWidths = (p.width + plat.width) / 2;
+            const combinedHalfHeights = (p.height + plat.height) / 2;
+            if (Math.abs(dx) < combinedHalfWidths && Math.abs(dy) < combinedHalfHeights) {
+                const overlapX = combinedHalfWidths - Math.abs(dx);
+                const overlapY = combinedHalfHeights - Math.abs(dy);
+                if (overlapY < overlapX) {
+                    if (dy > 0 && p.dy < 0) { p.y += overlapY; p.dy = 0; } 
+                    else if (dy < 0 && p.dy >= 0) {
+                        p.y -= overlapY; p.dy = 0; p.onGround = true;
+                         if (plat.type === 'platform_fall' && plat.fallTimer === 0 && !plat.isFalling) {
+                             plat.fallTimer = 30;
+                         }
+                    }
+                } else {
+                    if (dx > 0) { p.x += overlapX; } else { p.x -= overlapX; }
+                }
+            }
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            if(Math.random() < 0.01) bats.push(new Bat());
+
+            // --- 1. UPDATE ALL ENTITIES ---
+            player.update(); currentLevel.update();
+            [enemies, shurikens, effects, scrolls, bats, darts, mines].forEach(arr => arr.forEach(item => item.update(player, shurikens)));
+            
+            // --- 2. FILTER/REMOVE DEAD OR OFF-SCREEN ENTITIES ---
+            enemies = enemies.filter(e => !e.isDead); shurikens = shurikens.filter(s => s.x > -20 && s.x < CANVAS_WIDTH + 20); effects = effects.filter(e => !e.isDone());
+            bats = bats.filter(b => b.x > -50); darts = darts.filter(d => d.x > -20 && d.x < CANVAS_WIDTH + 20);
+
+            // --- 3. PLAYER MOVEMENT & PLATFORM COLLISION ---
+            player.x += player.dx;
+            currentLevel.platforms.forEach(plat => { if (AABB(player, plat)) resolveCollision(player, plat); });
+            currentLevel.barriers.forEach(b => { if(b.active && AABB(player, b)) { if(player.dx > 0) player.x = b.x - player.width; else player.x = b.x + b.width; } });
+            player.y += player.dy; player.onGround = false;
+            currentLevel.platforms.forEach(plat => { if (AABB(player, plat)) resolveCollision(player, plat); });
+            currentLevel.barriers.forEach(b => { if(b.active && AABB(player, b)) { if(player.dy > 0) player.y = b.y - player.height; else player.y = b.y + b.height; player.dy = 0;} });
+
+            // --- 4. BOUNDS & HAZARD CHECKS (LEADS TO GAME OVER) ---
+            if (player.x < 0) player.x = 0; if (player.x + player.width > CANVAS_WIDTH) player.x = CANVAS_WIDTH - player.width;
+            
+            // BUGFIX: Check acid pits for instant death and immediately stop the loop.
+            for (const pit of currentLevel.acidPits) {
+                if (AABB(player, pit)) {
+                    player.health = 0;
+                    gameOver();
+                    return; // Stop the loop THIS FRAME
+                }
+            }
+
+            if (player.y > CANVAS_HEIGHT + TILE_SIZE || player.health <= 0) { gameOver(); return; }
+            currentLevel.hazards.forEach(h => { if (AABB(player, h)) { player.health = 0; gameOver(); return;} });
+
+            // --- 5. PLAYER INTERACTIONS (DAMAGE, ITEMS, ETC) ---
+            for (let i = bats.length - 1; i >= 0; i--) {
+                const b = bats[i];
+                // Use a simplified AABB for bat since its y-pos fluctuates
+                const batHitbox = { x: b.x - b.width / 2, y: b.yPos - b.height / 2, width: b.width, height: b.height };
+                if (AABB(player, batHitbox)) {
+                    if (player.takeDamage(1)) { gameOver(); return; }
+                    bats.splice(i, 1);
+                }
+            }
+            
+            currentLevel.mines.forEach(m => { if (m.state === 'exploded' && !m.damageDealt) { const dist = Math.hypot(player.x + player.width/2 - (m.x + m.radius), player.y + player.height/2 - (m.y + m.radius)); if (dist < m.explosionRadius) { player.takeDamage(1); m.damageDealt = true; } } });
+            currentLevel.exits.forEach(e => { if (AABB(player, e)) { levelComplete(); return; } });
+            scrolls.forEach(s => { if (!s.collected && AABB(player, s)) { s.collected = true; totalScrollsCollected++; updateGameUI(); } });
+            if (currentLevel.altar) { const altar = currentLevel.altar; altar.promptVisible = AABB(player, {x: altar.x-20, y: altar.y-20, width: altar.width+40, height: altar.height+40}); }
+            
+            // --- 6. SHURIKEN & DART COLLISION LOGIC ---
+            // BUGFIX: Reworked this loop to correctly check for all targets (enemies and bats) before removing the shuriken.
+            for (let i = shurikens.length - 1; i >= 0; i--) { 
+                 const s = shurikens[i];
+                if (!s) continue;
+                if (!s.isPlayer && AABB(player, s)) { if (player.takeDamage(Math.ceil(game.maxHealth * 0.3))) { gameOver(); return; } shurikens.splice(i, 1); continue; }
+                
+                if (s.isPlayer) {
+                    let shurikenRemoved = false;
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const e = enemies[j];
+                        if (!e.isDead && AABB(e, s)) { effects.push(new ParticleEffect(e.x + e.width / 2, e.y + e.height / 2, '44, 62, 80')); e.takeDamage(); shurikens.splice(i, 1); shurikenRemoved = true; break; }
+                    }
+                    if (shurikenRemoved) continue;
+
+                    for (let k = bats.length - 1; k >= 0; k--) {
+                        const b = bats[k];
+                        const batHitbox = { x: b.x - b.width / 2, y: b.yPos - b.height / 2, width: b.width, height: b.height };
+                        if (AABB(s, batHitbox)) {
+                            effects.push(new ParticleEffect(b.x, b.yPos, '61, 52, 81', 10, 25));
+                            bats.splice(k, 1);
+                            shurikens.splice(i, 1);
+                            shurikenRemoved = true;
+                            break;
+                        }
+                    }
+                }
+            }
+             for (let i = darts.length - 1; i >= 0; i--) { const d = darts[i]; if(AABB(player, d)) { if (player.takeDamage(1)) { gameOver(); return; } darts.splice(i, 1); } }
+            
+            // --- 7. DRAW EVERYTHING ---
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            bats.forEach(b => b.draw(ctx));
+            currentLevel.draw(ctx);
+            [scrolls, enemies, shurikens, effects, darts].forEach(arr => arr.forEach(item => item.draw(ctx)));
+            player.draw(ctx);
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Game State Functions ---
+        function startGame() { game.maxHealth = 3; totalScrollsCollected = 0; deathCount = 0; storyScreen.classList.remove('hidden'); startScreen.classList.add('hidden'); }
+        function beginMission() { storyScreen.classList.add('hidden'); gameUI.classList.remove('hidden'); controlsFooter.classList.remove('hidden'); initLevel(0); }
+        function gameOver() { if (!gameRunning) return; gameRunning = false; deathCount++; gameUI.classList.add('hidden'); controlsFooter.classList.add('hidden'); gameOverScreen.classList.remove('hidden'); }
+        function levelComplete() {
+            if (!gameRunning) return; gameRunning = false;
+            gameUI.classList.add('hidden');
+            controlsFooter.classList.add('hidden');
+            const foundInLevel = scrolls.filter(s => s.collected).length;
+            levelCompleteMessage.textContent = `You found ${foundInLevel} of ${scrolls.length} scrolls. The village deciphers their meaning...`;
+            if (currentLevelIndex < levels.length - 1) {
+                levelCompleteScreen.classList.remove('hidden');
+            } else {
+                finalScrolls.textContent = `${totalScrollsCollected} / ${totalScrollsInGame}`;
+                finalDeaths.textContent = deathCount;
+                finalVictoryScreen.classList.remove('hidden');
+            }
+        }
+        
+        // --- Event Listeners ---
+        const keys = {};
+        window.addEventListener('keydown', e => { keys[e.code] = true; if (gameRunning) {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') player.moveLeft();
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') player.moveRight();
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') player.jump();
+            if (e.code === 'KeyE') {
+                let interacted = false;
+                if (currentLevel.altar && currentLevel.altar.promptVisible && !currentLevel.altar.isUsed) {
+                    game.maxHealth = Math.max(1, game.maxHealth - 1);
+                    player.health = game.maxHealth;
+                    currentLevel.altar.isUsed = true;
+                    const unlockId = currentLevel.altar.unlocks;
+                    currentLevel.barriers.forEach(b => { if (b.id === unlockId) b.active = false; });
+                    currentLevel.platforms.forEach(p => { if (p.unlocksId === unlockId) p.active = true; });
+                    effects.push(new ParticleEffect(currentLevel.altar.x + currentLevel.altar.width/2, currentLevel.altar.y + currentLevel.altar.height/2, '0, 255, 153', 50, 60));
+                    updateGameUI();
+                    interacted = true;
+                }
+                if (!interacted) {
+                    player.throwShuriken(shurikens);
+                }
+            }
+        }});
+        window.addEventListener('keyup', e => { keys[e.code] = false; if (gameRunning) {
+             if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && !keys['ArrowRight'] && !keys['KeyD']) { player.stopMoving(); }
+            if ((e.code === 'ArrowRight' || e.code === 'KeyD') && !keys['ArrowLeft'] && !keys['KeyA']) { player.stopMoving(); }
+        }});
+        
+        startBtn.addEventListener('click', startGame);
+        continueBtn.addEventListener('click', beginMission);
+        restartBtn.addEventListener('click', () => { gameOverScreen.classList.add('hidden'); gameUI.classList.remove('hidden'); controlsFooter.classList.remove('hidden'); initLevel(currentLevelIndex); });
+        nextLevelBtn.addEventListener('click', () => { levelCompleteScreen.classList.add('hidden'); gameUI.classList.remove('hidden'); controlsFooter.classList.remove('hidden'); initLevel(currentLevelIndex + 1); });
+        restartGameBtn.addEventListener('click', () => { finalVictoryScreen.classList.add('hidden'); startScreen.classList.remove('hidden'); });
+    </script>
+</body>
+</html>
+
